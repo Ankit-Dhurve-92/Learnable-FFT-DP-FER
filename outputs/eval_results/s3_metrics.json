@@ -1,101 +1,101 @@
 {
-  "checkpoint": "/home/ankit.dhurve/ppfer-main (2)/ppfer-main/outputs/train-[2026-11-24]-[14:18]/s3_best_model.pth",
+  "checkpoint": "/home/ankit.dhurve/ppfer-main (2)/ppfer-main/outputs/train-[2026-12-26]-[03:26]/s3_best_model.pth",
   "total_clips": 1630,
-  "overall_accuracy": 79.0798,
-  "macro_f1": 79.1372,
-  "weighted_f1": 79.1389,
+  "overall_accuracy": 76.5031,
+  "macro_f1": 76.5783,
+  "weighted_f1": 76.5825,
   "per_class": {
     "ANG": {
       "support": 272,
-      "accuracy": 77.2059,
-      "precision": 79.8479,
-      "recall": 77.2059,
-      "f1_score": 78.5047
+      "accuracy": 71.6912,
+      "precision": 76.4706,
+      "recall": 71.6912,
+      "f1_score": 74.0038
     },
     "DIS": {
       "support": 272,
-      "accuracy": 90.8088,
-      "precision": 85.7639,
-      "recall": 90.8088,
-      "f1_score": 88.2143
+      "accuracy": 85.2941,
+      "precision": 88.2129,
+      "recall": 85.2941,
+      "f1_score": 86.729
     },
     "FEA": {
       "support": 272,
-      "accuracy": 67.6471,
-      "precision": 76.0331,
-      "recall": 67.6471,
-      "f1_score": 71.5953
+      "accuracy": 72.7941,
+      "precision": 66.0,
+      "recall": 72.7941,
+      "f1_score": 69.2308
     },
     "HAP": {
       "support": 272,
-      "accuracy": 90.8088,
-      "precision": 95.0,
-      "recall": 90.8088,
-      "f1_score": 92.8571
+      "accuracy": 92.6471,
+      "precision": 95.8175,
+      "recall": 92.6471,
+      "f1_score": 94.2056
     },
     "NEU": {
       "support": 270,
-      "accuracy": 78.5185,
-      "precision": 77.0909,
-      "recall": 78.5185,
-      "f1_score": 77.7982
+      "accuracy": 76.2963,
+      "precision": 70.3072,
+      "recall": 76.2963,
+      "f1_score": 73.1794
     },
     "SAD": {
       "support": 272,
-      "accuracy": 69.4853,
-      "precision": 62.5828,
-      "recall": 69.4853,
-      "f1_score": 65.8537
+      "accuracy": 60.2941,
+      "precision": 64.0625,
+      "recall": 60.2941,
+      "f1_score": 62.1212
     }
   },
   "confusion_matrix": [
     [
-      210,
-      13,
+      195,
       10,
-      5,
-      13,
-      21
+      24,
+      3,
+      23,
+      17
     ],
     [
-      4,
-      247,
-      5,
-      4,
-      2,
-      10
-    ],
-    [
-      25,
+      8,
+      232,
       9,
-      184,
+      2,
+      5,
+      16
+    ],
+    [
+      23,
+      6,
+      198,
       1,
-      10,
-      43
+      13,
+      31
     ],
     [
       3,
-      6,
-      7,
-      247,
+      4,
       5,
-      4
-    ],
-    [
-      12,
-      1,
+      252,
       8,
-      2,
-      212,
-      35
+      0
     ],
     [
       9,
-      12,
-      28,
+      2,
+      21,
+      4,
+      206,
+      28
+    ],
+    [
+      17,
+      9,
+      43,
       1,
-      33,
-      189
+      38,
+      164
     ]
   ]
 }

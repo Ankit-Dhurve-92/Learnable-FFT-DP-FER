@@ -23,8 +23,8 @@ log_path = os.path.join(output_path_time, 'run_logs.log')
 
 # data loader
 s1_video_clip_dir = os.path.join(DATA_DIR, "clips")
-s2_video_clip_dir = os.path.join(DATA_DIR, "s2_clips")
-s3_video_clip_dir = os.path.join(DATA_DIR, "s3_clips")
+s2_video_clip_dir = os.path.join(DATA_DIR, "s2_clips_fft_dp")
+s3_video_clip_dir = os.path.join(DATA_DIR, "s3_clips_fft_dp")
 train_identity_file = os.path.join(DATA_DIR, "train_identity.csv")
 train_emotion_file = os.path.join(DATA_DIR, "train_emotion.csv")
 test_identity_file = os.path.join(DATA_DIR, "test_identity.csv")
@@ -34,8 +34,8 @@ image_size = 256
 
 # training
 num_epochs = 15
-batch_size = 6
-num_workers = 8
+batch_size = 2
+num_workers = 4
 learning_rate = 1e-4
 gpu_ids = [0, 1]
 
@@ -53,4 +53,4 @@ dfew_image_fer_weight = os.path.join(BASE_DIR, "pretrained_weights/cremad_fer_co
 
 # s2 training
 s2_learning_rate = 1e-4
-s2_batch_size = 6
+s2_batch_size = 2

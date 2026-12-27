@@ -4,7 +4,11 @@ import torch
 from torch import nn
 import torchvision.models as models
 import torch.nn.functional as F
-from torchvision.models.video import r3d_18, R3D_18_Weights
+try:
+    from torchvision.models.video import r3d_18, R3D_18_Weights
+except ImportError:
+    from torchvision.models.video import r3d_18
+    R3D_18_Weights = None
 from train_params import (
     unet_pretrain_weight, resnet50_pretrain_weight, c_lpr_pretrain_weight,
     best_f_hpr, best_f_lpr, image_size, dfew_image_fer_weight, uvit_256_weight
@@ -14,7 +18,10 @@ uvit_path = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'U-ViT
 if uvit_path not in sys.path:
     sys.path.insert(0, uvit_path)
 
-from libs.uvit import UViT
+try:
+    from libs.uvit import UViT
+except ImportError:
+    UViT = None
 
 
 class DoubleConv(nn.Module):
@@ -121,7 +128,7 @@ def get_unet():
 
 
 def get_controller(num_classes=91, ckpt_path=None):
-    model = models.resnet50(weights=None)
+    model = models.resnet50(pretrained=False)
     model.fc = nn.Linear(model.fc.in_features, num_classes)
     target_path = ckpt_path if ckpt_path else resnet50_pretrain_weight
     if os.path.exists(target_path):
@@ -136,7 +143,7 @@ def get_resnet50():
 
 
 def get_r3d():
-    model = r3d_18(weights=R3D_18_Weights.KINETICS400_V1)
+    model = r3d_18(pretrained=True)
     model.fc = nn.Linear(model.fc.in_features, 6)
     return model
 
@@ -165,7 +172,7 @@ def get_uvit():
 
 
 def get_feature_controller():
-    model = models.resnet50(weights=None)
+    model = models.resnet50(pretrained=False)
     model.fc = nn.Linear(model.fc.in_features, 6)
     if os.path.exists(dfew_image_fer_weight):
         _load_clean_state(model, dfew_image_fer_weight)

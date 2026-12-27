@@ -4,7 +4,7 @@ import time
 ALLSTART = time.time()
 
 from torch.utils.data import Dataset
-from torchvision.io import decode_image
+from torchvision.io import read_image
 import torch
 from torchvision import transforms
 from pytorch_wavelets import DWTForward, DWTInverse
@@ -103,71 +103,26 @@ class Cremad(Dataset):
         dir_emotion = self.read_csv(self.emotion_file)
         for clip_name in dir_identity.keys():
             clip_path = os.path.join(self.clip_dir, clip_name)
-            frames_path = os.listdir(clip_path)
-            frames = self.sample_frames(frames_path)
-            frames = [os.path.join(clip_path, frame) for frame in frames]
-            identity_label = dir_identity[clip_name]
-            emotion_label = dir_emotion[clip_name]
-            data.append((frames, [identity_label, emotion_label]))
+            if not os.path.exists(clip_path):
+                continue
+            frames = sorted(os.listdir(clip_path))
+            if len(frames) == 0:
+                continue
+            frames = [os.path.join(clip_path, f) for f in frames]
+            frames = self.sample_frames(frames)
+            data.append((frames, [int(dir_identity[clip_name]), int(dir_emotion[clip_name])]))
         return data
-    
+
     def __len__(self):
         return len(self.data)
-    
+
     def __getitem__(self, idx):
         frames, labels = self.data[idx]
         images = []
         for frame in frames:
-            image = decode_image(frame, mode='RGB')
+            image = read_image(frame)
+            if self.transform:
+                image = self.transform(image)
             images.append(image)
-        images = torch.stack(images)
-        images = self.transform(images)
-        return images, torch.tensor([int(i) for i in labels])
-    
-
-
-    
-
-if __name__ == '__main__':
-    
-    # start = time.time()
-    # print("overhead: ",start-ALLSTART) # 2.8809587955474854
-    # dataset = Cremad('train')
-    # print(len(dataset))
-    # print(dataset[0][0].shape)
-    # print(dataset[0][1].shape)
-    # print("Train set: ", time.time()-start)
-    # dataset = Cremad('validation')
-    # print(len(dataset))
-    # print(dataset[0][0].shape)
-    # print(dataset[0][1].shape)
-    # print("Test set: ", time.time()-start) # 6.841085910797119
-
-    # test wavelet transform
-    dataset = Cremad('train')
-    dwt = DWTForward(J=1, wave='haar', mode='zero')
-    dl = torch.utils.data.DataLoader(dataset, batch_size=2, shuffle=True)
-    for imgs, labels in dl:
-        print(imgs.shape)
-        print(labels)
-        imgs = imgs.view(-1, 3, 224, 224)
-        low, high = dwt(imgs)
-        print(low.shape)
-        print(high.__len__())
-        for i in high:
-            print(i.shape)
-
-        low_reshape = low.view(2, 16, 3, *low.shape[2:])    
-        high_reshape = [h.view(2, 16, 3, *h.shape[2:]) for h in high]
-        high_stack = torch.stack([high_reshape[0][:,:,0,:,:],
-                                  high_reshape[0][:,:,1,:,:],
-                                  high_reshape[0][:,:,2,:,:]], dim=1)
-        print(low_reshape.shape)
-        print(high_reshape[0].shape)
-        print(high_stack.shape)
-        break
-
-
-        
-
-
+        images = torch.stack(images, dim=0)
+        return images, torch.tensor(labels, dtype=torch.long)

@@ -11,7 +11,8 @@ from torch.nn.parallel import DistributedDataParallel as DDP
 from torch.utils.data.distributed import DistributedSampler
 from torch.utils.checkpoint import checkpoint
 from torchvision.utils import save_image
-from torchvision.io import decode_image
+from PIL import Image
+import torchvision.transforms.functional as TF
 from torchvision import transforms
 from torch.utils.tensorboard import SummaryWriter
 
@@ -51,7 +52,7 @@ class LatentCompensator(nn.Module):
         x_m11 = x_01 * 2.0 - 1.0
         B_flat = x_m11.size(0)
         with torch.no_grad():
-            z = torch.cat([self.autoencoder.encode(x_m11[s:s+4]) for s in range(0, B_flat, 4)], dim=0)
+            z = torch.cat([self.autoencoder.encode(x_m11[s:s+1]) for s in range(0, B_flat, 1)], dim=0)
 
         t = torch.full((B_flat,), 100, dtype=torch.long, device=z.device)
         y = torch.full((B_flat,), 1000, dtype=torch.long, device=z.device)
@@ -60,16 +61,16 @@ class LatentCompensator(nn.Module):
 
         if return_image_only:
             out_chunks = []
-            for s in range(0, B_flat, 4):
-                r_m11 = self.autoencoder.decode(z_comp[s:s+4])
+            for s in range(0, B_flat, 1):
+                r_m11 = self.autoencoder.decode(z_comp[s:s+1])
                 out_chunks.append(torch.clamp((r_m11 + 1.0) * 0.5, 0.0, 1.0))
             return torch.cat(out_chunks, dim=0)
 
         logits_list, recon_list = [], []
-        for s in range(0, B_flat, 4):
-            z_c = z_comp[s:s+4]
+        for s in range(0, B_flat, 1):
+            z_c = z_comp[s:s+1]
             if self.training and z_c.requires_grad:
-                lg, rc = checkpoint(self._decode_and_eval_chunk, z_c, use_reentrant=False)
+                lg, rc = checkpoint(self._decode_and_eval_chunk, z_c)
             else:
                 lg, rc = self._decode_and_eval_chunk(z_c)
             logits_list.append(lg)
@@ -83,7 +84,7 @@ class S2Solver:
         self.rank = rank
         self.world_size = world_size
         self.device = torch.device(f'cuda:{rank}')
-        self.num_epochs = 1
+        self.num_epochs = 2
         self.batch_size = 1
         self.accum_steps = 2
         self.num_workers = 4
@@ -101,17 +102,10 @@ class S2Solver:
         )
 
         # Resume from previously saved best Stage-2 checkpoint if available
-        prev_ckpts = sorted(
-            glob.glob(os.path.join(BASE_DIR, '**', 's2_best_model.pth'), recursive=True),
-            key=os.path.getmtime, reverse=True
-        )
-        if prev_ckpts:
-            state = torch.load(prev_ckpts[0], map_location='cpu', weights_only=True)
-            uvit.load_state_dict(state, strict=True)
-            if self.rank == 0:
-                print(f"Resumed U-ViT weights from: {prev_ckpts[0]}", flush=True)
+        if False:
+            pass
         elif os.path.exists(uvit_256_weight):
-            state = torch.load(uvit_256_weight, map_location='cpu', weights_only=True)
+            state = torch.load(uvit_256_weight, map_location='cpu')
             clean_state = {k.replace('module.', ''): v for k, v in state.items()}
             uvit.load_state_dict(clean_state, strict=False)
 
@@ -124,7 +118,7 @@ class S2Solver:
         self.net = DDP(base_net, device_ids=[rank], output_device=rank, find_unused_parameters=False)
 
         self.optimizer = torch.optim.AdamW(self.net.module.uvit.parameters(), lr=4e-5, weight_decay=1e-4)
-        self.scaler = torch.amp.GradScaler('cuda')
+        self.scaler = torch.cuda.amp.GradScaler()
         self.ce_loss = nn.CrossEntropyLoss()
 
         self.mean = torch.tensor([0.485, 0.456, 0.406], device=self.device).view(1, 3, 1, 1)
@@ -163,7 +157,7 @@ class S2Solver:
             imgs_01 = torch.clamp(imgs_norm * self.std + self.mean, 0.0, 1.0)
             emo_labels = labels[:, 1].to(self.device, non_blocking=True)
 
-            with torch.amp.autocast('cuda', dtype=torch.float16):
+            with torch.cuda.amp.autocast():
                 logits, recon_01 = self.net(imgs_01)
                 clip_logits = logits.view(B, T, -1).mean(dim=1)
                 emo_l = self.ce_loss(clip_logits, emo_labels)
@@ -174,6 +168,8 @@ class S2Solver:
 
             if (i + 1) % self.accum_steps == 0 or (i + 1) == len(self.train_loader):
                 self.scaler.unscale_(self.optimizer)
+                if not torch.isfinite(loss):
+                    continue
                 torch.nn.utils.clip_grad_norm_(self.net.module.uvit.parameters(), max_norm=1.0)
                 self.scaler.step(self.optimizer)
                 self.scaler.update()
@@ -195,6 +191,12 @@ class S2Solver:
                 print(msg, flush=True)
                 logging.info(msg)
 
+            if self.rank == 0 and (i + 1) % 1500 == 0:
+                resume_ckpt = os.path.join(self.output_path_time, 's2_resume.pth')
+                torch.save(self.net.module.uvit.state_dict(), resume_ckpt)
+                print(f'>>> Auto-saved mid-epoch checkpoint at step {i+1}: {resume_ckpt}', flush=True)
+                logging.info(f'Auto-saved mid-epoch checkpoint at step {i+1}: {resume_ckpt}')
+
         stats = torch.tensor([sum(losses), len(losses), sum(accs), len(accs)], device=self.device)
         dist.all_reduce(stats, op=dist.ReduceOp.SUM)
         return (stats[0] / stats[1]).item(), (stats[2] / stats[3]).item()
@@ -209,7 +211,7 @@ class S2Solver:
                 imgs_01 = torch.clamp(imgs_norm * self.std + self.mean, 0.0, 1.0)
                 emo_labels = labels[:, 1].to(self.device, non_blocking=True)
 
-                with torch.amp.autocast('cuda', dtype=torch.float16):
+                with torch.cuda.amp.autocast():
                     logits, recon_01 = self.net(imgs_01)
                     clip_logits = logits.view(B, T, -1).mean(dim=1)
                     emo_l = self.ce_loss(clip_logits, emo_labels)
@@ -256,10 +258,10 @@ class S2Solver:
                     step = len(frame_files) // 16
                     frame_files = frame_files[::step][:16]
 
-                imgs_01 = torch.stack([decode_image(os.path.join(src_dir, f), mode='RGB') for f in frame_files])
+                imgs_01 = torch.stack([TF.to_tensor(Image.open(os.path.join(src_dir, f)).convert('RGB')) for f in frame_files])
                 imgs_01 = tf(imgs_01).to(self.device)
 
-                with torch.amp.autocast('cuda', dtype=torch.float16):
+                with torch.cuda.amp.autocast():
                     comp_01 = self.net.module(imgs_01, return_image_only=True)
 
                 for f_i, img_t in enumerate(comp_01.float()):
@@ -272,11 +274,15 @@ class S2Solver:
 
     def run(self):
         writer = SummaryWriter(log_dir=self.tensorboard_log_path) if self.rank == 0 else None
-        best_val_loss = 1.0053
+        best_val_loss = float('inf')
         os.makedirs(self.output_path_time, exist_ok=True)
         best_ckpt = os.path.join(self.output_path_time, 's2_best_model.pth')
-        import shutil; prev = sorted(glob.glob(os.path.join(BASE_DIR, '**', 's2_best_model.pth'), recursive=True), key=os.path.getmtime, reverse=True)
-        if prev and self.rank == 0: shutil.copy2(prev[0], best_ckpt)
+        resume_path = '/home/ankit.dhurve/ppfer-main (2)/ppfer-main/outputs/train-[2026-12-25]-[14:23]/s2_best_model.pth'
+        if os.path.exists(resume_path):
+            state = torch.load(resume_path, map_location=self.device)
+            self.net.module.uvit.load_state_dict(state)
+            if self.rank == 0:
+                print(f'Resumed U-ViT weights from: {resume_path}', flush=True)
 
         for epoch in range(self.num_epochs):
             tr_loss, tr_acc = self.train(epoch)
@@ -296,17 +302,22 @@ class S2Solver:
                 writer.add_scalar('S2/Val_Loss', va_loss, epoch)
                 writer.add_scalar('S2/Val_Acc', va_acc, epoch)
 
-                if not math.isnan(va_loss) and va_loss < best_val_loss:
+                last_ckpt = os.path.join(self.output_path_time, 's2_last_model.pth')
+                if math.isfinite(va_loss) and va_loss < best_val_loss:
                     best_val_loss = va_loss
                     torch.save(self.net.module.uvit.state_dict(), best_ckpt)
+                elif math.isfinite(tr_loss):
+                    torch.save(self.net.module.uvit.state_dict(), last_ckpt)
 
             dist.barrier()
 
         if self.rank == 0:
             writer.close()
 
-        if os.path.exists(best_ckpt):
-            state = torch.load(best_ckpt, map_location='cpu', weights_only=True)
+        last_ckpt = os.path.join(self.output_path_time, 's2_last_model.pth')
+        ckpt_to_load = best_ckpt if os.path.exists(best_ckpt) else last_ckpt
+        if os.path.exists(ckpt_to_load):
+            state = torch.load(ckpt_to_load, map_location='cpu')
             self.net.module.uvit.load_state_dict(state)
 
         self.export_stage3_clips()

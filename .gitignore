@@ -11,3 +11,15 @@ pretrained_weights/
 outputs/pretrain-*/
 outputs/train-*/
 !outputs/eval_results/
+
+# Backups, logs & stray files
+*.bak
+*.bak.*
+*.log
+nvidia-smi
+
+# Backups, logs & stray files
+*.bak
+*.bak.*
+*.log
+nvidia-smi

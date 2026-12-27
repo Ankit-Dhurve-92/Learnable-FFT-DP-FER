@@ -1,0 +1,7 @@
+Method,Eval_Type,Emotion_Val_Acc,Same_Actor_Sim,Diff_Actor_Sim,Sim_Gap,Face_Verif_Acc_0.5,ROC_AUC,EER
+Original (No Mask),Real-91-Actor Cross-Clip,-,0.8193,0.2905,0.5288,92.90%,0.9854,6.60%
+Wavelet Baseline,Real-91-Actor Cross-Clip,79.08%,0.6884,0.4060,0.2824,77.40%,0.8664,21.60%
+FFT+DP (New),Real-91-Actor Cross-Clip,76.50%,0.6577,0.3645,0.2932,78.60%,0.8730,22.20%
+Original (No Mask),Same-Clip (7401 clips),-,0.9107,0.2935,0.6172,92.83%,-,-
+Wavelet Baseline,Same-Clip (7401 clips),79.08%,0.7817,0.4013,0.3804,80.67%,-,-
+FFT+DP (New),Same-Clip (7401 clips),76.50%,0.7284,0.3611,0.3673,83.00%,-,-

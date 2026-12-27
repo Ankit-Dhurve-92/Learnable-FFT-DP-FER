@@ -30,10 +30,14 @@ class S3Solver:
         if len(gpu_ids) > 1 and torch.cuda.device_count() > 1:
             self.model = nn.DataParallel(self.model, device_ids=gpu_ids)
 
-        self.criterion = nn.CrossEntropyLoss(label_smoothing=0.05)
+        def _ls_ce(logits, target, eps=0.05):
+            n = logits.size(-1)
+            lp = torch.nn.functional.log_softmax(logits, dim=-1)
+            return ((1.0 - eps) * torch.nn.functional.nll_loss(lp, target) + eps * (-lp.mean(dim=-1).mean()))
+        self.criterion = _ls_ce
         self.optimizer = torch.optim.AdamW(self.model.parameters(), lr=self.lr, weight_decay=1e-4)
         self.scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(self.optimizer, T_max=self.num_epochs)
-        self.scaler = torch.amp.GradScaler('cuda')
+        self.scaler = torch.cuda.amp.GradScaler()
 
         self.train_ds = Cremad('train', 3)
         self.train_loader = torch.utils.data.DataLoader(
@@ -56,7 +60,7 @@ class S3Solver:
             targets = labels[:, 1].to('cuda', non_blocking=True)
 
             self.optimizer.zero_grad()
-            with torch.amp.autocast('cuda', dtype=torch.float16):
+            with torch.cuda.amp.autocast():
                 logits = self.model(videos)
                 loss = self.criterion(logits, targets)
 
@@ -88,7 +92,7 @@ class S3Solver:
             for images, labels in self.val_loader:
                 videos = images.permute(0, 2, 1, 3, 4).contiguous().to('cuda', non_blocking=True)
                 targets = labels[:, 1].to('cuda', non_blocking=True)
-                with torch.amp.autocast('cuda', dtype=torch.float16):
+                with torch.cuda.amp.autocast():
                     logits = self.model(videos)
                     loss = self.criterion(logits, targets)
 

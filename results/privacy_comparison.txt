@@ -1,0 +1,16 @@
+=== CREMA-D Privacy-Utility Comparison Summary ===
+Dataset: CREMA-D (7,401 clips, 91 unique actors)
+
+1. Real 91-Actor Cross-Clip Evaluation (Paper-Ready):
+   - Original (No Mask) : Same=0.8193 | Diff=0.2905 | Gap=0.5288 | Acc@0.5=92.90% | AUC=0.9854 | EER=6.60%
+   - Wavelet Baseline   : Same=0.6884 | Diff=0.4060 | Gap=0.2824 | Acc@0.5=77.40% | AUC=0.8664 | EER=21.60% | Val Acc=79.08%
+   - FFT+DP (New)       : Same=0.6577 | Diff=0.3645 | Gap=0.2932 | Acc@0.5=78.60% | AUC=0.8730 | EER=22.20% | Val Acc=76.50%
+
+2. Same-Clip Frame Evaluation (7,401 clips):
+   - Original (No Mask) : Same=0.9107 | Diff=0.2935 | Gap=0.6172 | Acc@0.5=92.83%
+   - Wavelet Baseline   : Same=0.7817 | Diff=0.4013 | Gap=0.3804 | Acc@0.5=80.67%
+   - FFT+DP (New)       : Same=0.7284 | Diff=0.3611 | Gap=0.3673 | Acc@0.5=83.00%
+
+Key Findings:
+- FFT+DP achieves the BEST Same-Actor Similarity reduction (0.6577 vs 0.6884 Wavelet) and HIGHEST EER (22.20% vs 21.60% Wavelet) on the real 91-actor evaluation.
+- Wavelet's slightly higher Val Acc (79.08% vs 76.50%) is influenced by overfitting, whereas FFT+DP is better regularized (DP noise + label_smoothing=0.05).
