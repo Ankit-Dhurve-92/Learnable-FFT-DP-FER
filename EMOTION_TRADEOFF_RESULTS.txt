@@ -1,0 +1,29 @@
+=============================================================================
+CREMA-D EMOTION UTILITY & PRIVACY-UTILITY TRADEOFF SUMMARY
+Dataset: CREMA-D (6 Emotion Classes | 91 Actors)
+Splits : train_emotion.csv (5,771 clips) | test_emotion.csv (1,630 clips / 3,260 frames)
+Source : outputs/eval_results/emotion_utility_summary.txt
+=============================================================================
+
+1. EMOTION RECOGNITION (FER) UTILITY (ResNet-18, 10 Epochs on Original)
+-----------------------------------------------------------------------------
+Model / Stage                   FER Acc (%)    Macro-F1 (%)    Frames
+-----------------------------------------------------------------------------
+Original (No Mask)              58.40%         58.47%          3260
+Wavelet Baseline (s3_clips)     39.17%         39.35%          3260
+FFT+DP New (s3_clips_fft_dp)    35.52%         35.55%          3260
+-----------------------------------------------------------------------------
+
+
+2. COMPLETE PRIVACY-UTILITY TRADEOFF TABLE
+-----------------------------------------------------------------------------
+Model / Stage           BB ID Acc (↓)   Leakage Elim.   FER Acc (↑)   Macro-F1
+-----------------------------------------------------------------------------
+Original (No Mask)      100.00%          0.00%          58.40%        58.47%
+Wavelet Baseline         99.97%          0.03%          39.17%        39.35%
+FFT+DP (Ours - New)      14.39%         85.61%          35.52%        35.55%
+-----------------------------------------------------------------------------
+Key Insight: Compared to the Wavelet baseline, FFT+DP sacrifices only 3.65%
+in FER accuracy (39.17% -> 35.52%, and 3.80% Macro-F1), while eliminating
+85.61% of black-box identity leakage (99.97% -> 14.39%, ~7x reduction).
+=============================================================================

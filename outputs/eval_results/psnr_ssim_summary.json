@@ -1,0 +1,16 @@
+{
+  "Wavelet Baseline (s3_clips)": {
+    "clips": 1630,
+    "psnr_mean": 28.021248865009067,
+    "psnr_std": 1.5511454601413521,
+    "ssim_mean": 0.875355253207852,
+    "ssim_std": 0.021844454658251817
+  },
+  "FFT+DP New (s3_clips_fft_dp)": {
+    "clips": 1630,
+    "psnr_mean": 21.849945682914445,
+    "psnr_std": 2.134080499745976,
+    "ssim_mean": 0.7003312341125628,
+    "ssim_std": 0.03648264769610366
+  }
+}

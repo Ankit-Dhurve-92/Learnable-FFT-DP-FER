@@ -1,0 +1,20 @@
+{
+  "Raw Face Clips (Original)": {
+    "total_clips": 1630,
+    "clip_top1": 1.1042944785276074,
+    "clip_top5": 5.705521472392638,
+    "frame_top1": 1.0966257668711656
+  },
+  "Wavelet Baseline (s3_clips)": {
+    "total_clips": 1630,
+    "clip_top1": 1.1042944785276074,
+    "clip_top5": 5.828220858895706,
+    "frame_top1": 1.0966257668711656
+  },
+  "FFT+DP New (s3_clips_fft_dp)": {
+    "total_clips": 1630,
+    "clip_top1": 1.7791411042944785,
+    "clip_top5": 5.521472392638037,
+    "frame_top1": 1.790644171779141
+  }
+}

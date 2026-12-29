@@ -1,0 +1,17 @@
+{
+  "Original (No Mask)": {
+    "acc": 58.40491056442261,
+    "macro_f1": 58.47406827696475,
+    "total_frames": 3260
+  },
+  "Wavelet Baseline (s3_clips)": {
+    "acc": 39.1717791557312,
+    "macro_f1": 39.35002087245445,
+    "total_frames": 3260
+  },
+  "FFT+DP New (s3_clips_fft_dp)": {
+    "acc": 35.52147150039673,
+    "macro_f1": 35.551199436687185,
+    "total_frames": 3260
+  }
+}

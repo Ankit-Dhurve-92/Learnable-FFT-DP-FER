@@ -1,0 +1,12 @@
+{
+  "Wavelet Baseline (s3_clips)": {
+    "top1": 100.0,
+    "top5": 100.0,
+    "total_frames": 3260
+  },
+  "FFT+DP New (s3_clips_fft_dp)": {
+    "top1": 100.0,
+    "top5": 100.0,
+    "total_frames": 3260
+  }
+}

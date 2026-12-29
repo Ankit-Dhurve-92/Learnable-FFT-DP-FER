@@ -1,0 +1,44 @@
+=============================================================================
+CREMA-D PRIVACY EVALUATION SUMMARY (91 Actors | Random Guess = 1.099%)
+Splits: train_identity.csv (5,771 clips / 17,313 frames)
+        test_identity.csv  (1,630 clips / 3,260 frames)
+=============================================================================
+
+1. BLACK-BOX (NON-ADAPTIVE) 91-WAY RESNET-18 IDENTITY ATTACK
+   Trained on: Original (unmasked) train_identity.csv
+-----------------------------------------------------------------------------
+Model / Stage           Top-1 Acc    Top-5 Acc    PLR       Leakage Eliminated
+-----------------------------------------------------------------------------
+Original (No Mask)      100.00%      100.00%      1.0000    0.00%
+Wavelet Baseline         99.97%      100.00%      0.9997    0.03%
+FFT+DP (Ours - New)      14.39%       35.92%      0.1439   85.61%
+-----------------------------------------------------------------------------
+Takeaway: Against a standard attacker trained on raw faces, Wavelet leaks
+99.97% identity, while FFT+DP suppresses accuracy to 14.39% (85.61% drop).
+
+
+2. ADAPTIVE (WHITE-BOX) 91-WAY RESNET-18 IDENTITY ATTACK
+   Trained directly on each model's masked domain (s3_clips / s3_clips_fft_dp)
+   Source: outputs/eval_results/adaptive_attack_summary.txt
+-----------------------------------------------------------------------------
+Model / Stage                   Adaptive Top-1   Adaptive Top-5
+-----------------------------------------------------------------------------
+Wavelet Baseline (s3_clips)     100.00%          100.00%
+FFT+DP New (s3_clips_fft_dp)    100.00%          100.00%
+-----------------------------------------------------------------------------
+Takeaway: Under a white-box attacker retraining on labeled masked clips, both
+models remain vulnerable due to residual/deterministic cues (Limitations).
+
+
+3. REPRODUCIBILITY AUDIT: RELEASED CHECKPOINT (c_hpr_identity.pth)
+   (Repository 16-Frame Clip-Level Eval Protocol)
+-----------------------------------------------------------------------------
+Model / Stage                   Clip Top-1   Clip Top-5   Frame Top-1   PLR
+-----------------------------------------------------------------------------
+Raw Face Clips (Original)        1.10%        5.71%        1.10%        1.0000
+Wavelet Baseline (s3_clips)      1.10%        5.83%        1.10%        1.0000
+FFT+DP New (s3_clips_fft_dp)     1.78%        5.52%        1.79%        1.6111
+-----------------------------------------------------------------------------
+Takeaway: c_hpr_identity.pth gives random chance (1.10% vs 1.099%) even on
+unprotected raw faces, motivating our custom ResNet-18 attacker.
+=============================================================================
